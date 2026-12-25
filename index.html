@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Абонемент — контроль занятий</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#12141c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Абонемент">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background:#12141c; color:#e8eaf0; padding:16px; min-height:100vh;
+    padding-top: max(16px, env(safe-area-inset-top));
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+  .app { max-width:520px; margin:0 auto; }
+  h1 { font-size:22px; margin-bottom:16px; display:flex; align-items:center; gap:8px; }
+
+  .card {
+    background:#1c1f2b; border-radius:16px; padding:18px; margin-bottom:14px;
+    box-shadow:0 2px 12px rgba(0,0,0,.35); border:1px solid #262a38;
+  }
+
+  .form-row { display:flex; flex-direction:column; gap:10px; }
+  input, select {
+    padding:12px 14px; border:1.5px solid #2c3142; border-radius:10px;
+    font-size:15px; background:#141722; color:#e8eaf0; outline:none; transition:.15s;
+    font-family:inherit;
+  }
+  input::placeholder { color:#5d6478; }
+  input:focus, select:focus { border-color:#5b83ff; background:#181c28; }
+  .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  button {
+    padding:12px 16px; border:none; border-radius:10px; font-size:15px;
+    font-weight:600; cursor:pointer; transition:.15s; font-family:inherit;
+  }
+  .btn-primary { background:#4f7cff; color:#fff; }
+  .btn-primary:hover { background:#3d68e8; }
+
+  .duration-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .duration-row input[type="number"] { -moz-appearance:textfield; }
+  .duration-row input[type="number"]::-webkit-outer-spin-button,
+  .duration-row input[type="number"]::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
+
+  .summary { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; }
+  .sum-item {
+    background:#1c1f2b; border-radius:14px; padding:14px; text-align:center;
+    box-shadow:0 2px 12px rgba(0,0,0,.35); border:1px solid #262a38;
+    position:relative;
+  }
+  .sum-item .label { font-size:12px; color:#8b93a8; margin-bottom:6px; }
+  .sum-item .value { font-size:22px; font-weight:800; }
+  .sum-reset {
+    position:absolute; top:6px; right:8px;
+    background:transparent; color:#4b5164; font-size:14px;
+    padding:2px 5px; line-height:1; border-radius:6px;
+  }
+  .sum-reset:hover { color:#ff6b6b; background:#3a2024; }
+
+  .sub-head { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:14px; }
+  .sub-name { font-size:17px; font-weight:700; }
+  .sub-meta { font-size:12.5px; color:#8b93a8; margin-top:3px; }
+  .del-btn {
+    background:transparent; color:#4b5164; font-size:20px; padding:2px 6px;
+    line-height:1; border-radius:8px;
+  }
+  .del-btn:hover { color:#ff6b6b; background:#3a2024; }
+
+  .counter { display:flex; align-items:center; gap:14px; margin:14px 0; }
+  .big-num { font-size:44px; font-weight:800; letter-spacing:-1px; line-height:1; }
+  .big-num span { font-size:16px; color:#8b93a8; font-weight:500; }
+  .status { font-size:12.5px; font-weight:600; padding:3px 9px; border-radius:99px; }
+  .status.ok { background:#163a28; color:#3ddc84; }
+  .status.low { background:#3d2f12; color:#ffb84d; }
+  .status.empty { background:#3a1e20; color:#ff6b6b; }
+  .status.frozen { background:#1e2a4a; color:#7fa3ff; }
+
+  .progress { height:8px; background:#262a38; border-radius:99px; overflow:hidden; }
+  .progress-bar { height:100%; border-radius:99px; transition:width .35s ease; }
+
+  .use-date { margin-top:14px; display:flex; align-items:center; gap:8px; }
+  .use-date label { font-size:12.5px; color:#8b93a8; white-space:nowrap; }
+  .use-date input { padding:9px 10px; font-size:13.5px; flex:1; }
+
+  .use-btns { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
+  .btn-use { padding:12px 8px; font-size:13.5px; font-weight:600; }
+  .btn-individual { background:#1e2a4a; color:#7fa3ff; }
+  .btn-individual:hover { background:#24335a; }
+  .btn-rehearsal { background:#2e2148; color:#b07dff; }
+  .btn-rehearsal:hover { background:#382a58; }
+  .btn-use:disabled { opacity:.35; cursor:not-allowed; }
+
+  .undo-row { margin-top:8px; }
+  .btn-undo {
+    width:100%; background:#262a38; color:#9aa3b8; font-size:13px; padding:9px;
+  }
+  .btn-undo:hover { background:#2e3344; }
+  .btn-undo:disabled { opacity:.35; cursor:not-allowed; }
+
+  .stats-mini { font-size:12px; color:#8b93a8; margin-top:10px; display:flex; gap:12px; flex-wrap:wrap; }
+  .stats-mini b { color:#c9d0e0; }
+
+  .history { margin-top:12px; border-top:1px solid #262a38; padding-top:10px; }
+  .history-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
+  .history-title { font-size:12px; color:#8b93a8; }
+  .history-clear {
+    background:transparent; color:#c26b6b; font-size:11.5px; padding:2px 6px;
+    border-radius:6px; font-weight:600;
+  }
+  .history-clear:hover { background:#3a2024; color:#ff6b6b; }
+  .history-item {
+    display:flex; justify-content:space-between; align-items:center;
+    font-size:12.5px; padding:5px 0; color:#c9d0e0; gap:8px;
+  }
+  .history-item .h-type { color:#8b93a8; flex:1; }
+  .history-item .h-date { color:#c9d0e0; }
+  .history-del {
+    background:transparent; color:#4b5164; font-size:14px; padding:0 4px;
+    line-height:1; border-radius:6px; flex:none;
+  }
+  .history-del:hover { color:#ff6b6b; background:#3a2024; }
+  .history-more { font-size:12px; color:#7fa3ff; cursor:pointer; margin-top:4px; background:none; padding:4px 0; width:auto; }
+
+  .empty-state {
+    text-align:center; color:#6f7890; padding:40px 20px; font-size:14.5px;
+  }
+  .empty-state div { font-size:42px; margin-bottom:10px; }
+
+  /* ===== Модальное окно ===== */
+  #app-modal-overlay {
+    position:fixed; inset:0; background:rgba(0,0,0,.6);
+    display:flex; align-items:center; justify-content:center;
+    z-index:2000; padding:16px;
+  }
+  .app-modal-box {
+    background:#1c1f2b; border:1px solid #262a38; border-radius:16px;
+    padding:18px; max-width:340px; width:100%;
+    box-shadow:0 10px 40px rgba(0,0,0,.5);
+  }
+  .app-modal-title { font-size:16px; font-weight:700; margin-bottom:10px; }
+  .app-modal-text { font-size:13.5px; color:#c9d0e0; line-height:1.5; white-space:pre-line; margin-bottom:14px; }
+  .app-modal-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .app-modal-actions.single { grid-template-columns:1fr; }
+  .app-modal-btn {
+    padding:12px; border:none; border-radius:10px; font-size:14px; font-weight:600;
+    cursor:pointer; font-family:inherit;
+  }
+  .app-modal-btn.primary { background:#4f7cff; color:#fff; }
+  .app-modal-btn.primary:hover { background:#3d68e8; }
+  .app-modal-btn.danger { background:#3a2024; color:#ff6b6b; }
+  .app-modal-btn.danger:hover { background:#4a262a; }
+  .app-modal-btn.secondary { background:#262a38; color:#9aa3b8; }
+  .app-modal-btn.secondary:hover { background:#2e3344; }
+
+  /* ===== Заморозка / продление ===== */
+  .frozen-banner {
+    margin-top:10px; font-size:12px; color:#7fa3ff;
+    background:#1a2238; border:1px solid #24335a;
+    border-radius:8px; padding:7px 10px; text-align:center;
+  }
+  .btn-freeze, .btn-unfreeze, .btn-extend, .btn-cancel-extend, .btn-edit-expire {
+    font-size:13px; font-weight:600; padding:9px; border-radius:10px;
+    border:none; cursor:pointer; font-family:inherit; transition:.15s;
+  }
+  .btn-freeze   { background:#1e2a4a; color:#7fa3ff; }
+  .btn-freeze:hover { background:#24335a; }
+  .btn-unfreeze { background:#163a28; color:#3ddc84; }
+  .btn-unfreeze:hover { background:#1c4a32; }
+  .btn-extend   { background:#3d2f12; color:#ffb84d; }
+  .btn-extend:hover { background:#4a3a17; }
+  .btn-edit-expire { width:100%; background:#262a38; color:#9aa3b8; }
+  .btn-edit-expire:hover { background:#2e3344; color:#e8eaf0; }
+  .btn-cancel-extend { width:100%; background:#262a38; color:#9aa3b8; }
+  .btn-cancel-extend:hover { background:#2e3344; color:#ff6b6b; }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>📓 Абонемент</h1>
+
+  <div class="card">
+    <div class="form-row">
+      <input id="name" placeholder="Название (напр. Барабаны, Вокал)" maxlength="40">
+      <div class="form-grid">
+        <input id="total" type="number" min="1" max="999" placeholder="Всего занятий" value="8">
+        <input id="start" type="date" title="Дата начала действия">
+      </div>
+      <div class="duration-row">
+        <input id="durNum" type="number" min="1" max="999" placeholder="Срок" value="1">
+        <select id="durUnit">
+          <option value="days">дней</option>
+          <option value="months" selected>месяцев</option>
+        </select>
+      </div>
+      <button class="btn-primary" onclick="addSub()">+ Добавить абонемент</button>
+    </div>
+  </div>
+
+  <div class="summary" id="summary"></div>
+  <div id="list"></div>
+</div>>
+  <!-- ================== МОДАЛЬНЫЕ ОКНА ================== -->
+<script>
+function closeModal() {
+  const old = document.getElementById('app-modal-overlay');
+  if (old) old.remove();
+}
+function escapeHtmlModal(str) {
+  if (!str) return '';
+  return String(str).replace(/[&<>"']/g, c => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[c]));
+}
+function openModal(html) {
+  closeModal();
+  const overlay = document.createElement('div');
+  overlay.id = 'app-modal-overlay';
+  const box = document.createElement('div');
+  box.className = 'app-modal-box';
+  box.innerHTML = html;
+  overlay.appendChild(box);
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) closeModal(); });
+  document.body.appendChild(overlay);
+  return overlay;
+}
+function appAlert(message, title) {
+  const overlay = openModal(`
+    <div class="app-modal-title">${escapeHtmlModal(title || 'Уведомление')}</div>
+    <div class="app-modal-text">${escapeHtmlModal(message)}</div>
+    <div class="app-modal-actions single">
+      <button class="app-modal-btn primary" id="app-modal-ok">OK</button>
+    </div>
+  `);
+  const ok = overlay.querySelector('#app-modal-ok');
+  ok.addEventListener('click', closeModal);
+  setTimeout(() => ok.focus(), 50);
+}
+function appConfirm(title, message, onYes, danger) {
+  const overlay = openModal(`
+    <div class="app-modal-title">${escapeHtmlModal(title)}</div>
+    <div class="app-modal-text">${escapeHtmlModal(message)}</div>
+    <div class="app-modal-actions">
+      <button class="app-modal-btn ${danger ? 'danger' : 'primary'}" id="app-modal-yes">Да</button>
+      <button class="app-modal-btn secondary" id="app-modal-no">Отмена</button>
+    </div>
+  `);
+  overlay.querySelector('#app-modal-yes').addEventListener('click', () => {
+    closeModal();
+    if (typeof onYes === 'function') onYes();
+  });
+  overlay.querySelector('#app-modal-no').addEventListener('click', closeModal);
+}
+</script>
+
+<!-- ================== ОСНОВНОЙ СКРИПТ ================== -->
+<script>
+const STORAGE_KEY = 'subscriptions_v4';
+const STATS_KEY = 'stats_v1';
+const TYPES = {
+  individual: { label: 'Индивидуальное', icon: '🎯' },
+  rehearsal:  { label: 'Репетиция',      icon: '🎵' }
+};
+
+let subs = loadSubs();
+let stats = loadStats();
+let showAllHistory = {};
+
+function todayStr() {
+  const d = new Date();
+  return d.toISOString().slice(0,10);
+}
+
+function loadSubs() {
+  try {
+    const data = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    return data.map(s => {
+      const start = s.start || s.expire || todayStr();
+      const duration = s.duration || 1;
+      const durUnit = s.durUnit || 'months';
+      const expire = s.expire && s.start ? s.expire : calcExpire(start, duration, durUnit);
+      const initialExpire = s.initialExpire || expire;
+      return {
+        ...s,
+        start, duration, durUnit, expire, initialExpire,
+        frozen: !!s.frozen,
+        frozenAt: s.frozenAt || null,
+        frozenUntil: s.frozenUntil || null,
+        extendHistory: s.extendHistory || [],
+        history: (s.history || []).map(h => ({
+          type: h.type,
+          date: h.date || new Date().toISOString(),
+          day: h.day || (h.date ? h.date.slice(0,10) : todayStr())
+        }))
+      };
+    });
+  } catch { return []; }
+}
+function saveSubs() { localStorage.setItem(STORAGE_KEY, JSON.stringify(subs)); }
+
+function loadStats() {
+  try {
+    return JSON.parse(localStorage.getItem(STATS_KEY)) || { individual: 0, rehearsal: 0 };
+  } catch { return { individual: 0, rehearsal: 0 }; }
+}
+function saveStats() { localStorage.setItem(STATS_KEY, JSON.stringify(stats)); }
+
+function calcExpire(startStr, num, unit) {
+  const d = new Date(startStr + 'T00:00:00');
+  if (unit === 'days') {
+    d.setDate(d.getDate() + (parseInt(num,10) || 1));
+  } else {
+    d.setMonth(d.getMonth() + (parseInt(num,10) || 1));
+  }
+  return d.toISOString().slice(0,10);
+}
+
+function addSub() {
+  const name = document.getElementById('name').value.trim();
+  const total = parseInt(document.getElementById('total').value, 10);
+  const start = document.getElementById('start').value || todayStr();
+  const durNum = parseInt(document.getElementById('durNum').value, 10);
+  const durUnit = document.getElementById('durUnit').value;
+
+  if (!name) return appAlert('Введите название абонемента');
+  if (!total || total < 1) return appAlert('Укажите количество занятий');
+  if (!durNum || durNum < 1) return appAlert('Укажите срок действия');
+
+  const expire = calcExpire(start, durNum, durUnit);
+
+  subs.push({
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2,6),
+    name, total, left: total, start, duration: durNum, durUnit,
+    expire, initialExpire: expire, used: 0, history: [],
+    frozen: false, frozenAt: null, frozenUntil: null, extendHistory: []
+  });
+  document.getElementById('name').value = '';
+  document.getElementById('total').value = 8;
+  document.getElementById('durNum').value = 1;
+  document.getElementById('start').value = '';
+  saveSubs(); render();
+}
+
+function useOne(id, type) {
+  const s = subs.find(x => x.id === id);
+  if (!s || s.left <= 0 || s.frozen) return;
+  const dayInput = document.getElementById('day-' + id);
+  const day = (dayInput && dayInput.value) ? dayInput.value : todayStr();
+
+  s.left--;
+  s.used++;
+  s.history.push({ type, day, date: new Date().toISOString() });
+  stats[type] = (stats[type] || 0) + 1;
+  saveSubs(); saveStats(); render();
+}
+
+function undoLast(id) {
+  const s = subs.find(x => x.id === id);
+  if (!s || s.history.length === 0) return;
+  const last = s.history.pop();
+  s.left++;
+  s.used--;
+  if (stats[last.type] > 0) stats[last.type]--;
+  saveSubs(); saveStats(); render();
+}
+
+function removeHistoryItem(subId, index) {
+  const s = subs.find(x => x.id === subId);
+  if (!s) return;
+  const h = s.history[index];
+  if (!h) return;
+  if (s.left < s.total) { s.left++; s.used--; }
+  if (stats[h.type] > 0) stats[h.type]--;
+  s.history.splice(index, 1);
+  saveSubs(); saveStats(); render();
+}
+
+function clearHistory(id) {
+  const s = subs.find(x => x.id === id);
+  if (!s || s.history.length === 0) return;
+  appConfirm(
+    'Очистить всю историю и сбросить счётчик?',
+    '• История удалится\n• Остаток вернётся к «Всего»\n• Общая статистика уменьшится на эти занятия',
+    () => {
+      s.history.forEach(h => { if (stats[h.type] > 0) stats[h.type]--; });
+      s.history = [];
+      s.left = s.total;
+      s.used = 0;
+      showAllHistory[id] = false;
+      saveSubs(); saveStats(); render();
+    }
+  );
+}
+
+function resetStats() {
+  if (stats.individual === 0 && stats.rehearsal === 0) return;
+  appConfirm(
+    'Сбросить общую статистику?',
+    'Счётчики 🎯 и 🎵 обнулятся.\nАбонементы и их история останутся без изменений.',
+    () => { stats = { individual: 0, rehearsal: 0 }; saveStats(); render(); }
+  );
+}
+
+function removeSub(id) {
+  appConfirm(
+    'Удалить абонемент?',
+    'Вся его история будет потеряна.',
+    () => { subs = subs.filter(x => x.id !== id); saveSubs(); render(); },
+    true
+  );
+}
+
+function toggleHistory(id) {
+  showAllHistory[id] = !showAllHistory[id];
+  render();
+}
+
+function daysLeft(dateStr) {
+  if (!dateStr) return null;
+  const now = new Date(); now.setHours(0,0,0,0);
+  const end = new Date(dateStr + 'T00:00:00');
+  return Math.ceil((end - now) / 86400000);
+}
+
+function formatDay(dayStr) {
+  const [y,m,d] = dayStr.split('-');
+  return `${d}.${m}.${y}`;
+}
+
+function formatDateRu(dateStr) {
+  return new Date(dateStr + 'T00:00:00').toLocaleDateString('ru-RU');
+}
+
+function diffDaysStr(aStr, bStr) {
+  if (!aStr || !bStr) return 0;
+  const [ay,am,ad] = aStr.split('-').map(Number);
+  const [by,bm,bd] = bStr.split('-').map(Number);
+  const a = new Date(ay, am-1, ad);
+  const b = new Date(by, bm-1, bd);
+  return Math.round((b - a) / 86400000);
+}
+
+function renderSummary() {
+  const el = document.getElementById('summary');
+  const totalLeft = subs.reduce((a,s) => a + s.left, 0);
+  const totalTotal = subs.reduce((a,s) => a + s.total, 0);
+  const totalSpent = stats.individual + stats.rehearsal;
+  const canReset = totalSpent > 0;
+
+  el.innerHTML = `
+    <div class="sum-item">
+      <div class="label">📋 Осталось занятий</div>
+      <div class="value">${totalLeft}<span style="font-size:13px;color:#8b93a8;font-weight:500"> / ${totalTotal}</span></div>
+    </div>
+    <div class="sum-item">
+      ${canReset ? `<button class="sum-reset" onclick="resetStats()" title="Сбросить общую статистику">✕</button>` : ''}
+      <div class="label">📊 Списано всего</div>
+      <div class="value" style="color:#7fa3ff">${totalSpent}</div>
+      <div class="label" style="margin-top:6px;margin-bottom:0">
+        🎯 ${stats.individual} • 🎵 ${stats.rehearsal}
+      </div>
+    </div>
+  `;
+}
+
+function renderHistory(s) {
+  if (s.history.length === 0) return '';
+  const indexed = s.history.map((h, i) => ({ ...h, _index: i }));
+  indexed.sort((a,b) => (b.day||'').localeCompare(a.day||''));
+  const showAll = !!showAllHistory[s.id];
+  const items = showAll ? indexed : indexed.slice(0, 5);
+
+  const rows = items.map(h => {
+    const t = TYPES[h.type] || TYPES.individual;
+    return `<div class="history-item">
+      <span class="h-type">${t.icon} ${t.label}</span>
+      <span class="h-date">${formatDay(h.day)}</span>
+      <button class="history-del" title="Удалить эту запись"
+              onclick="removeHistoryItem('${s.id}', ${h._index})">✕</button>
+    </div>`;
+  }).join('');
+
+  const moreBtn = indexed.length > 5
+    ? `<button class="history-more" onclick="toggleHistory('${s.id}')">
+         ${showAll ? '▲ Свернуть' : '▼ Показать все (' + indexed.length + ')'}
+       </button>`
+    : '';
+
+  return `<div class="history">
+    <div class="history-head">
+      <div class="history-title">История списаний</div>
+      <button class="history-clear" onclick="clearHistory('${s.id}')">Очистить всё</button>
+    </div>
+    ${rows}
+    ${moreBtn}
+  </div>`;
+}
+
+function render() {
+  renderSummary();
+  const list = document.getElementById('list');
+
+  if (subs.length === 0) {
+    list.innerHTML = `<div class="card empty-state"><div>📋</div>Пока нет абонементов.<br>Добавьте первый выше 👆</div>`;
+    return;
+  }
+
+  list.innerHTML = subs.map(s => {
+    const pct = Math.round((s.left / s.total) * 100);
+    let color = '#3ddc84', statusClass = 'ok', statusText = 'Активен';
+    if (s.frozen) { color = '#7fa3ff'; statusClass = 'frozen'; statusText = 'Заморожен'; }
+    else if (s.left === 0) { color = '#ff6b6b'; statusClass = 'empty'; statusText = 'Закончился'; }
+    else if (pct <= 25) { color = '#ffb84d'; statusClass = 'low'; statusText = 'Мало занятий'; }
+    else if (pct <= 50) { color = '#7fa3ff'; }
+
+    const dl = daysLeft(s.expire);
+    let expireText = '';
+    if (dl !== null) {
+      if (dl < 0) expireText = ` • ❌ истёк ${formatDateRu(s.expire)}`;
+      else if (dl === 0) expireText = ` • ⚠️ истекает сегодня`;
+      else expireText = ` • до ${formatDateRu(s.expire)} (${dl} дн.)`;
+    }
+
+    const initialExpire = s.initialExpire || s.expire;
+    const addedDays = diffDaysStr(initialExpire, s.expire);
+    let periodText;
+    if (addedDays > 0) {
+      periodText = `${formatDateRu(initialExpire)} + ${addedDays} дн.`;
+    } else if (addedDays < 0) {
+      periodText = `${formatDateRu(initialExpire)} − ${Math.abs(addedDays)} дн.`;
+    } else {
+      periodText = `${formatDateRu(initialExpire)}`;
+    }
+
+    const ind = s.history.filter(h => h.type === 'individual').length;
+    const reh = s.history.filter(h => h.type === 'rehearsal').length;
+    const hasHistory = s.history.length > 0;
+
+    return `
+      <div class="card">
+        <div class="sub-head">
+          <div>
+            <div class="sub-name">${escapeHtml(s.name)}</div>
+            <div class="sub-meta">Всего: ${s.total} • Использовано: ${s.used}</div>
+            <div class="sub-meta">📅 ${periodText}${expireText}</div>
+          </div>
+          <button class="del-btn" onclick="removeSub('${s.id}')" title="Удалить">✕</button>
+        </div>
+
+        <div class="counter">
+          <div class="big-num" style="color:${color}">${s.left}<span> / ${s.total}</span></div>
+          <span class="status ${statusClass}">${statusText}</span>
+        </div>
+
+        <div class="progress">
+          <div class="progress-bar" style="width:${pct}%; background:${color}"></div>
+        </div>
+
+        ${s.frozen ? `<div class="frozen-banner">🧊 Заморожен до ${formatDateRu(s.frozenUntil || s.frozenAt || todayStr())} — списание недоступно</div>` : ''}
+
+        <div class="use-date">
+          <label>Дата:</label>
+          <input id="day-${s.id}" type="date" value="${todayStr()}" max="${todayStr()}">
+        </div>
+
+        <div class="use-btns">
+          <button class="btn-use btn-individual" onclick="useOne('${s.id}','individual')" ${(s.left === 0 || s.frozen) ? 'disabled' : ''}>
+            🎯 Индивидуальное
+          </button>
+          <button class="btn-use btn-rehearsal" onclick="useOne('${s.id}','rehearsal')" ${(s.left === 0 || s.frozen) ? 'disabled' : ''}>
+            🎵 Репетиция
+          </button>
+        </div>
+
+        <div class="undo-row">
+          <button class="btn-undo" onclick="undoLast('${s.id}')" ${!hasHistory ? 'disabled' : ''}>
+            ↺ Отменить последнее списание${hasHistory ? ' (' + TYPES[s.history[s.history.length-1].type].icon + ')' : ''}
+          </button>
+        </div>
+
+        <div class="lifecycle-btns" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
+          ${s.frozen
+            ? `<button class="btn-unfreeze" onclick="unfreezeSub('${s.id}')">▶ Разморозить</button>`
+            : `<button class="btn-freeze" onclick="freezeSub('${s.id}')">🧊 Заморозить</button>`}
+          <button class="btn-extend" onclick="extendSub('${s.id}')">⏫ Продлить</button>
+        </div>
+
+        <div class="edit-expire-row" style="margin-top:8px;">
+          <button class="btn-edit-expire" onclick="editExpireSub('${s.id}')">✏️ Изменить дату окончания</button>
+        </div>
+
+        ${(s.extendHistory && s.extendHistory.length > 0) ? `<div class="cancel-extend-row" style="margin-top:8px;">
+          <button class="btn-cancel-extend" onclick="cancelLastExtend('${s.id}')">↶ Отменить изменение срока (${s.extendHistory.length})</button>
+        </div>` : ''}
+
+        ${hasHistory ? `<div class="stats-mini">
+          <span>🎯 Индивидуальных: <b>${ind}</b></span>
+          <span>🎵 Репетиций: <b>${reh}</b></span>
+        </div>` : ''}
+
+        ${renderHistory(s)}
+      </div>`;
+  }).join('');
+}
+
+function escapeHtml(str) {
+  return str.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+</script>
+  <!-- ================== ЗАМОРОЗКА / ПРОДЛЕНИЕ / РУЧНАЯ ДАТА ================== -->
+<script>
+function toLocalDate(str) {
+  if (!str) return null;
+  const [y,m,d] = str.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+function localToday() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+function addDays(dateStr, n) {
+  const d = toLocalDate(dateStr); if (!d) return dateStr;
+  d.setDate(d.getDate() + n);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+function diffDays(aStr, bStr) {
+  const a = toLocalDate(aStr), b = toLocalDate(bStr);
+  if (!a || !b) return 0;
+  return Math.round((b - a) / 86400000);
+}
+function diffMonths(startStr, endStr) {
+  const a = toLocalDate(startStr), b = toLocalDate(endStr);
+  if (!a || !b) return 0;
+  let months = (b.getFullYear() - a.getFullYear()) * 12 + (b.getMonth() - a.getMonth());
+  if (b.getDate() < a.getDate()) months--;
+  return Math.max(0, months);
+}
+
+function autoUnfreeze() {
+  const today = localToday();
+  let changed = false;
+  subs.forEach(s => {
+    if (!s.frozen || !s.frozenUntil) return;
+    if (s.frozenUntil <= today) {
+      const days = Math.max(0, diffDays(s.frozenAt || s.frozenUntil, s.frozenUntil));
+      if (days > 0) s.expire = addDays(s.expire, days);
+      s.frozen = false;
+      s.frozenAt = null;
+      s.frozenUntil = null;
+      changed = true;
+    }
+  });
+  if (changed) saveSubs();
+  return changed;
+}
+
+function openFreezeModal(html) {
+  const old = document.getElementById('freeze-modal-overlay');
+  if (old) old.remove();
+  const overlay = document.createElement('div');
+  overlay.id = 'freeze-modal-overlay';
+  overlay.style.cssText = `
+    position:fixed; inset:0; background:rgba(0,0,0,.6);
+    display:flex; align-items:center; justify-content:center;
+    z-index:2001; padding:16px;
+  `;
+  const box = document.createElement('div');
+  box.style.cssText = `
+    background:#1c1f2b; border:1px solid #262a38; border-radius:16px;
+    padding:18px; max-width:340px; width:100%;
+    box-shadow:0 10px 40px rgba(0,0,0,.5);
+  `;
+  box.innerHTML = html;
+  overlay.appendChild(box);
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.remove(); });
+  document.body.appendChild(overlay);
+  return overlay;
+}
+
+function freezeSub(id) {
+  const s = subs.find(x => x.id === id);
+  if (!s || s.frozen) return;
+  const def = addDays(localToday(), 7);
+  const overlay = openFreezeModal(`
+    <div style="font-size:16px;font-weight:700;margin-bottom:12px;">🧊 Заморозить абонемент</div>
+    <div style="font-size:13px;color:#8b93a8;margin-bottom:10px;">Заморозить до:</div>
+    <input id="freeze-date-input" type="date" value="${def}" min="${localToday()}"
+           style="width:100%;padding:12px 14px;border:1.5px solid #2c3142;border-radius:10px;
+                  font-size:15px;background:#141722;color:#e8eaf0;outline:none;
+                  font-family:inherit;color-scheme:dark;margin-bottom:14px;">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <button id="freeze-confirm" style="padding:12px;border:none;border-radius:10px;
+              font-size:14px;font-weight:600;cursor:pointer;background:#4f7cff;color:#fff;
+              font-family:inherit;">Заморозить</button>
+      <button id="freeze-cancel" style="padding:12px;border:none;border-radius:10px;
+              font-size:14px;font-weight:600;cursor:pointer;background:#262a38;color:#9aa3b8;
+              font-family:inherit;">Отмена</button>
+    </div>
+  `);
+  const input = overlay.querySelector('#freeze-date-input');
+  const confirm = overlay.querySelector('#freeze-confirm');
+  const cancel = overlay.querySelector('#freeze-cancel');
+  const close = () => overlay.remove();
+  setTimeout(() => { try { input.focus(); if (input.showPicker) input.showPicker(); } catch(e){} }, 50);
+
+  confirm.addEventListener('click', () => {
+    const until = input.value;
+    if (!until) return appAlert('Укажите дату, до которой заморозить абонемент');
+    if (until <= localToday()) return appAlert('Дата разморозки должна быть в будущем');
+    s.frozen = true;
+    s.frozenAt = localToday();
+    s.frozenUntil = until;
+    saveSubs(); close(); render();
+  });
+  cancel.addEventListener('click', close);
+}
+
+function unfreezeSub(id) {
+  const s = subs.find(x => x.id === id);
+  if (!s || !s.frozen) return;
+  const today = localToday();
+  const startDay = s.frozenAt || today;
+  const daysFrozen = Math.max(0, diffDays(startDay, today));
+  if (daysFrozen > 0) s.expire = addDays(s.expire, daysFrozen);
+  s.frozen = false;
+  s.frozenAt = null;
+  s.frozenUntil = null;
+  saveSubs(); render();
+  if (daysFrozen > 0) {
+    const d = new Date(s.expire + 'T00:00:00').toLocaleDateString('ru-RU');
+    appAlert(`Абонемент разморожен.\nФактически заморожен: ${daysFrozen} дн.\nСрок продлён до ${d}.`, 'Разморозка');
+  } else {
+    appAlert('Абонемент разморожен (заморозка была менее 1 дня — срок не изменён).', 'Разморозка');
+  }
+}
+
+function extendSub(id) {
+  const s = subs.find(x => x.id === id);
+  if (!s) return;
+  const overlay = openFreezeModal(`
+    <div style="font-size:16px;font-weight:700;margin-bottom:12px;">⏫ Продлить срок</div>
+    <div style="font-size:13px;color:#8b93a8;margin-bottom:10px;">На сколько дней продлить срок?</div>
+    <input id="extend-num-input" type="number" min="1" max="999" value="7"
+           style="width:100%;padding:12px 14px;border:1.5px solid #2c3142;border-radius:10px;
+                  font-size:15px;background:#141722;color:#e8eaf0;outline:none;
+                  font-family:inherit;margin-bottom:14px;">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <button id="extend-confirm" style="padding:12px;border:none;border-radius:10px;
+              font-size:14px;font-weight:600;cursor:pointer;background:#4f7cff;color:#fff;
+              font-family:inherit;">Продлить</button>
+      <button id="extend-cancel" style="padding:12px;border:none;border-radius:10px;
+              font-size:14px;font-weight:600;cursor:pointer;background:#262a38;color:#9aa3b8;
+              font-family:inherit;">Отмена</button>
+    </div>
+  `);
+  const input = overlay.querySelector('#extend-num-input');
+  const confirm = overlay.querySelector('#extend-confirm');
+  const cancel = overlay.querySelector('#extend-cancel');
+  const close = () => overlay.remove();
+  setTimeout(() => { input.focus(); input.select(); }, 50);
+
+  confirm.addEventListener('click', () => {
+    const num = parseInt(input.value, 10);
+    if (!num || num < 1) return appAlert('Введите число больше 0');
+
+    const prev = { expire: s.expire, duration: s.duration, durUnit: s.durUnit };
+    const base = (s.expire && s.expire > localToday()) ? s.expire : localToday();
+    s.expire = addDays(base, num);
+    s.duration = (s.duration || 0) + num;
+    s.durUnit = 'days';
+
+    if (!s.extendHistory) s.extendHistory = [];
+    s.extendHistory.push(prev);
+
+    saveSubs(); close(); render();
+    const d = new Date(s.expire + 'T00:00:00').toLocaleDateString('ru-RU');
+    appAlert(`Срок продлён на ${num} дн. Новая дата окончания: ${d}`, 'Продление');
+  });
+  cancel.addEventListener('click', close);
+}
+
+function editExpireSub(id) {
+  const s = subs.find(x => x.id === id);
+  if (!s) return;
+  const cur = s.expire || localToday();
+  const overlay = openFreezeModal(`
+    <div style="font-size:16px;font-weight:700;margin-bottom:12px;">✏️ Изменить дату окончания</div>
+    <div style="font-size:13px;color:#8b93a8;margin-bottom:10px;">Новая дата окончания:</div>
+    <input id="edit-expire-input" type="date" value="${cur}"
+           style="width:100%;padding:12px 14px;border:1.5px solid #2c3142;border-radius:10px;
+                  font-size:15px;background:#141722;color:#e8eaf0;outline:none;
+                  font-family:inherit;color-scheme:dark;margin-bottom:14px;">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <button id="edit-expire-confirm" style="padding:12px;border:none;border-radius:10px;
+              font-size:14px;font-weight:600;cursor:pointer;background:#4f7cff;color:#fff;
+              font-family:inherit;">Сохранить</button>
+      <button id="edit-expire-cancel" style="padding:12px;border:none;border-radius:10px;
+              font-size:14px;font-weight:600;cursor:pointer;background:#262a38;color:#9aa3b8;
+              font-family:inherit;">Отмена</button>
+    </div>
+  `);
+  const input = overlay.querySelector('#edit-expire-input');
+  const confirm = overlay.querySelector('#edit-expire-confirm');
+  const cancel = overlay.querySelector('#edit-expire-cancel');
+  const close = () => overlay.remove();
+  setTimeout(() => { try { input.focus(); if (input.showPicker) input.showPicker(); } catch(e){} }, 50);
+
+  confirm.addEventListener('click', () => {
+    const newExpire = input.value;
+    if (!newExpire) return appAlert('Укажите дату окончания');
+    if (newExpire === s.expire) { close(); return; }
+
+    const prev = { expire: s.expire, duration: s.duration, durUnit: s.durUnit };
+
+    const start = s.start || localToday();
+    const totalDays = Math.max(0, diffDays(start, newExpire));
+    if (totalDays >= 30) {
+      s.duration = diffMonths(start, newExpire) || 1;
+      s.durUnit = 'months';
+    } else {
+      s.duration = totalDays;
+      s.durUnit = 'days';
+    }
+
+    s.expire = newExpire;
+
+    if (!s.extendHistory) s.extendHistory = [];
+    s.extendHistory.push(prev);
+
+    saveSubs(); close(); render();
+    const d = new Date(newExpire + 'T00:00:00').toLocaleDateString('ru-RU');
+    const durLabel = s.durUnit === 'days' ? 'дн.' : 'мес.';
+    appAlert(`Дата окончания изменена на ${d}.\nСрок действия: ${s.duration} ${durLabel} от начала.`, 'Готово');
+  });
+  cancel.addEventListener('click', close);
+}
+
+function cancelLastExtend(id) {
+  const s = subs.find(x => x.id === id);
+  if (!s || !s.extendHistory || s.extendHistory.length === 0) return;
+  const prev = s.extendHistory[s.extendHistory.length - 1];
+
+  const fmtOld = s.expire ? new Date(s.expire + 'T00:00:00').toLocaleDateString('ru-RU') : '—';
+  const fmtNew = prev.expire ? new Date(prev.expire + 'T00:00:00').toLocaleDateString('ru-RU') : '—';
+
+  appConfirm(
+    'Отменить последнее изменение срока?',
+    `Срок вернётся с ${fmtOld} на ${fmtNew}.\nДлительность абонемента тоже изменится.`,
+    () => {
+      s.expire = prev.expire;
+      s.duration = prev.duration;
+      s.durUnit = prev.durUnit;
+      s.extendHistory.pop();
+      saveSubs(); render();
+    }
+  );
+}
+
+/* Авторазморозка при загрузке и при возврате на вкладку */
+autoUnfreeze();
+render();
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && autoUnfreeze()) render();
+});
+</script>
+
+<!-- ================== РЕГИСТРАЦИЯ SERVICE WORKER ================== -->
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(err => console.warn('SW registration failed:', err));
+  });
+}
+</script>
+</body>
+</html>
